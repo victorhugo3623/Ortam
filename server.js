@@ -286,4 +286,4 @@ http.createServer(async (req, res) => {
     console.error(err);
     if (!res.headersSent) json(res, 500, { erreur: 'Erreur serveur' });
   }
-}).listen(PORT, () => console.log(`Ortam prêt sur http://localhost:${PORT}`));
+}).listen(PORT, process.env.HOST || undefined, () => console.log(`Ortam prêt sur http://localhost:${PORT}`));
