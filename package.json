@@ -1,0 +1,9 @@
+{
+  "name": "ortam-commandes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ortam — prise de commande de matériel (cuisine / patron)",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js" }
+}
