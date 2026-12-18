@@ -15,6 +15,8 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;   // déconnexion après 12 h sans activité
 const MAX_ESSAIS = 5;                          // codes faux avant blocage
 const BLOCAGE_MS = 5 * 60 * 1000;              // 5 min, doublé à chaque nouveau blocage
+const MAX_ECHECS_GLOBAL = 30;                  // codes faux, tous appareils confondus, par heure
+const BLOCAGE_GLOBAL_MS = 15 * 60 * 1000;      // pause de toutes les connexions si ce seuil est atteint
 
 const UNITES = ['kg', 'g', 'litre', 'pièce', 'botte', 'cagette', 'carton', 'paquet', 'sac', 'boîte',
   'pot', 'bac', 'plaquette', 'bouteille', 'bidon', 'pack', 'rouleau'];
@@ -76,6 +78,9 @@ const maintenant = () => new Date().toISOString();
 // ---------- Sessions et anti-force brute ----------
 const sessions = new Map();   // jeton -> { role, vu }
 const essais = new Map();     // ip -> { echecs, bloqueJusqua, blocages }
+// Limite globale : protège même si l'adresse IP est falsifiée. Les sessions déjà ouvertes ne sont pas touchées.
+let echecsGlobaux = [];       // horodatages des codes faux de la dernière heure
+let pauseGlobaleJusqua = 0;
 
 function ipDe(req) {
   if (TRUST_PROXY) {
@@ -153,15 +158,24 @@ async function api(req, res, url) {
     const ip = ipDe(req);
     const e = essais.get(ip) || { echecs: 0, bloqueJusqua: 0, blocages: 0 };
     e.vu = Date.now();
-    if (e.bloqueJusqua > Date.now()) {
-      return json(res, 429, { erreur: 'Trop d’essais. Réessayez plus tard.', attente: Math.ceil((e.bloqueJusqua - Date.now()) / 1000) });
+    const bloque = Math.max(e.bloqueJusqua, pauseGlobaleJusqua);
+    if (bloque > Date.now()) {
+      return json(res, 429, { erreur: 'Trop d’essais. Réessayez plus tard.', attente: Math.ceil((bloque - Date.now()) / 1000) });
     }
     let corps; try { corps = await lireJson(req); } catch { return json(res, 400, { erreur: 'Requête invalide' }); }
     const role = roleDuPin(corps.pin);
     if (!role) {
       e.echecs++;
       let attente = 0;
-      if (e.echecs >= MAX_ESSAIS) {
+      const t = Date.now();
+      echecsGlobaux = echecsGlobaux.filter((x) => t - x < 3600e3);
+      echecsGlobaux.push(t);
+      if (echecsGlobaux.length >= MAX_ECHECS_GLOBAL) {
+        pauseGlobaleJusqua = t + BLOCAGE_GLOBAL_MS; echecsGlobaux = [];
+        console.warn('Trop de codes faux au total : connexions suspendues 15 min.');
+        attente = BLOCAGE_GLOBAL_MS;
+      }
+      if (!attente && e.echecs >= MAX_ESSAIS) {
         attente = BLOCAGE_MS * 2 ** Math.min(e.blocages, 6);
         e.bloqueJusqua = Date.now() + attente; e.echecs = 0; e.blocages++;
       }

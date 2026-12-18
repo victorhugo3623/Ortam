@@ -37,6 +37,7 @@ Pour changer un code PIN, modifiez la variable puis redémarrez le site.
 
 - Les codes ne sont jamais envoyés à la page. Ils sont vérifiés par le serveur et gardés uniquement sous forme hachée en mémoire.
 - Après 5 codes faux, l’appareil est bloqué 5 minutes. Le blocage double à chaque récidive.
+- Après 30 codes faux en une heure, tous appareils confondus, les nouvelles connexions sont suspendues 15 minutes. Les personnes déjà connectées ne sont pas déconnectées.
 - La session est stockée dans un cookie `HttpOnly` / `SameSite=Strict` et se ferme après 12 h d’inactivité.
 - Avec le code cuisine, il est impossible de valider, d’acheter ou de modifier les articles : le serveur le vérifie.
 - En-têtes de sécurité (CSP, anti-iframe) ; le HTTPS est fourni par l’hébergeur.
