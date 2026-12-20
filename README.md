@@ -11,7 +11,7 @@ Aucune dépendance à installer : il faut seulement **Node.js 22.13 ou plus réc
 
 ## Lancer en local (pour tester)
 
-**Sous Windows, le plus simple :** double-cliquez sur `Lancer Ortam.bat`. Le navigateur s’ouvre tout seul. Il faut Node.js installé, ou un dossier `node` contenant `node.exe` à côté du fichier (c’est le cas dans la version « prête à lancer »).
+**Sous Windows, le plus simple :** double-cliquez sur `Lancer Ortam.bat`. Le navigateur s’ouvre tout seul. À chaque lancement, il télécharge d’abord la dernière version depuis GitHub (sans toucher aux commandes enregistrées dans `data`). Il faut Node.js installé, ou un dossier `node` contenant `node.exe` à côté du fichier (c’est le cas dans la version « prête à lancer »).
 
 Sinon, en ligne de commande :
 
