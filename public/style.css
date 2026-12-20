@@ -128,3 +128,31 @@ button.ligne:first-child { border-top: 0; }
 .btn-langue span.actif { background: var(--emeraude); color: var(--texte); }
 .langue-coin { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; }
 .connexion { position: relative; }
+
+/* ---------- Commande par catégories (cuisine) ---------- */
+.tuiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.tuile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 112px; padding: 14px;
+  background: var(--carte); border: 1px solid var(--ligne); border-radius: 16px; text-align: left; }
+.tuile:active { background: var(--carte-2); }
+.tuile .icone { font-size: 32px; line-height: 1; margin-bottom: 6px; }
+.tuile strong { font-size: 16px; line-height: 1.2; }
+.tuile small { color: var(--gris); font-size: 13px; }
+.tuile.active { border-color: var(--neon-fonce); background: linear-gradient(160deg, rgba(127,179,163,.14), var(--carte) 70%); }
+.tuile.active small { color: var(--neon); font-weight: 600; }
+
+.btn-retour { background: none; border: 0; color: var(--neon); font-weight: 600; font-size: 16px; padding: 12px 4px 4px; }
+.titre-categorie { display: flex; align-items: center; gap: 10px; margin: 6px 4px 12px; font-size: 24px; }
+.titre-categorie .icone { font-size: 30px; }
+
+.ligne.article { min-height: 64px; }
+.btn-ajouter { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--neon-fonce); background: transparent;
+  color: var(--neon); font-size: 26px; line-height: 1; flex: none; }
+.btn-ajouter:active { background: var(--emeraude); }
+.stepper { display: flex; align-items: center; gap: 6px; flex: none; }
+.stepper button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--emeraude); color: var(--texte); font-size: 22px; line-height: 1; }
+.stepper .valeur { display: flex; flex-direction: column; align-items: center; min-width: 52px; }
+.stepper input { width: 52px; text-align: center; font-size: 18px; font-weight: 700; padding: 2px; border: 0; background: transparent; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper small { font-size: 12px; color: var(--gris); }
+.feuille .boutons .btn-secondaire { flex: 0 0 34%; }
+.consigne { margin: 14px 4px 0; color: var(--gris); font-size: 15px; }

@@ -69,9 +69,13 @@ if (db.prepare('SELECT COUNT(*) AS n FROM articles').get().n === 0) {
   for (const { categorie, articles } of catalogue)
     for (const [nom, unite, tr] of articles) ins.run(nom, categorie, unite, ordre++, tr);
 } else {
-  // Base créée avant la version turque : on complète les noms turcs manquants.
-  const maj = db.prepare("UPDATE articles SET nom_tr = ? WHERE nom = ? AND nom_tr = ''");
-  for (const { articles } of catalogue) for (const [nom, , tr] of articles) maj.run(tr, nom);
+  // Base déjà existante : on range les articles de départ dans les catégories actuelles
+  // et on complète les noms turcs manquants. Les articles ajoutés par le patron ne bougent pas.
+  const maj = db.prepare("UPDATE articles SET categorie = ?, ordre = ?, nom_tr = CASE WHEN nom_tr = '' THEN ? ELSE nom_tr END WHERE nom = ?");
+  let ordre = 0;
+  db.exec('BEGIN');
+  for (const { categorie, articles } of catalogue) for (const [nom, , tr] of articles) maj.run(categorie, ordre++, tr, nom);
+  db.exec('COMMIT');
 }
 const maintenant = () => new Date().toISOString();
 

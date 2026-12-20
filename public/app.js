@@ -40,10 +40,13 @@ function fmtJour(iso) {
   return d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 const quand = (iso) => (estAujourdhui(iso) ? '' : fmtJour(iso) + ' · ') + fmtHeure(iso);
+const titreCategorie = (c, suite = '') => h('div', { class: 'categorie' }, `${iconeCategorie(c)}  ${tCategorie(c)}${suite}`);
+const ORDRE_CATEGORIES = Object.keys(CATEGORIES);
 function parCategorie(liste) {
   const m = new Map();
   for (const x of liste) { if (!m.has(x.categorie)) m.set(x.categorie, []); m.get(x.categorie).push(x); }
-  return m;
+  const rang = (c) => { const i = ORDRE_CATEGORIES.indexOf(c); return i < 0 ? 999 : i; };
+  return new Map([...m].sort((x, y) => rang(x[0]) - rang(y[0])));
 }
 let rafraichir = null;
 let ecranActuel = () => ecranConnexion();
@@ -150,69 +153,102 @@ async function ecranCuisine(onglet = ongletCuisine) {
   else { rafraichir = () => ecranCuisine('suivi'); vueSuivi(contenu, demandes); }
 }
 
-function vueDemander(contenu) {
-  const liste = h('div');
-  const bas = h('div', { class: 'bas' });
-  const recherche = h('input', { class: 'recherche', type: 'search', placeholder: t('rechercher'), value: filtre,
-    oninput: (e) => { filtre = e.target.value; dessiner(); } });
+let categorieOuverte = null;
 
-  function ligneArticle(a) {
+function vueDemander(contenu) {
+  const zone = h('div');
+  const bas = h('div', { class: 'bas' });
+  const recherche = h('input', { class: 'recherche', type: 'search', placeholder: '🔍  ' + t('rechercher'), value: filtre,
+    oninput: (e) => { filtre = e.target.value; dessiner(); } });
+  const categories = [...parCategorie(catalogue.articles)];
+
+  // Quantité : − / + et la valeur, que l'on peut aussi taper directement.
+  function stepper(a, apres) {
     const choix = panier.get(a.id);
-    const nom = tNom(a);
-    if (!choix) {
-      return h('button', { type: 'button', class: 'ligne', onclick: () => { panier.set(a.id, { quantite: 1, unite: a.unite }); dessiner(); } },
-        h('div', { class: 'nom' }, h('strong', {}, nom), h('span', {}, tUnite(a.unite))),
-        h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'));
-    }
-    const changer = (delta) => {
-      const q = Math.round((choix.quantite + delta) * 100) / 100;
-      if (q <= 0) panier.delete(a.id); else choix.quantite = q;
-      dessiner();
+    const changer = (q) => {
+      q = Math.round(q * 100) / 100;
+      if (!(q > 0)) panier.delete(a.id); else panier.set(a.id, { quantite: Math.min(q, 9999), unite: a.unite });
+      apres();
     };
-    return h('div', { class: 'ligne choisie' },
-      h('div', { class: 'nom' }, h('strong', {}, nom)),
-      h('div', { class: 'quantite' },
-        h('button', { type: 'button', 'aria-label': t('moins'), onclick: () => changer(-1) }, '−'),
-        h('input', { type: 'number', inputMode: 'decimal', min: '0', step: 'any', value: choix.quantite, 'aria-label': t('quantiteDe', nom),
-          onchange: (e) => { const q = Number(String(e.target.value).replace(',', '.')); if (q > 0) choix.quantite = q; else panier.delete(a.id); dessiner(); } }),
-        h('button', { type: 'button', 'aria-label': t('plus'), onclick: () => changer(1) }, '+'),
-        h('select', { 'aria-label': t('uniteDe', nom), onchange: (e) => { choix.unite = e.target.value; } },
-          catalogue.unites.map((u) => h('option', { value: u, selected: u === choix.unite }, tUnite(u))))));
+    if (!choix) {
+      return h('button', { type: 'button', class: 'btn-ajouter', 'aria-label': `${t('plus')} ${tNom(a)}`, onclick: () => changer(1) }, '+');
+    }
+    return h('div', { class: 'stepper' },
+      h('button', { type: 'button', 'aria-label': t('moins'), onclick: () => changer(choix.quantite - 1) }, '−'),
+      h('label', { class: 'valeur' },
+        h('input', { type: 'number', inputMode: 'decimal', min: '0', step: 'any', value: choix.quantite, 'aria-label': t('quantiteDe', tNom(a)),
+          onfocus: (e) => e.target.select(),
+          onchange: (e) => changer(Number(String(e.target.value).replace(',', '.'))) }),
+        h('small', {}, tUnite(a.unite))),
+      h('button', { type: 'button', 'aria-label': t('plus'), onclick: () => changer(choix.quantite + 1) }, '+'));
+  }
+
+  function ligneArticle(a, apres = dessiner, avecCategorie = false) {
+    return h('div', { class: 'ligne article' + (panier.has(a.id) ? ' choisie' : '') },
+      h('div', { class: 'nom' }, h('strong', {}, tNom(a)),
+        avecCategorie ? h('span', {}, `${iconeCategorie(a.categorie)} ${tCategorie(a.categorie)}`)
+          : panier.has(a.id) ? null : h('span', {}, tUnite(a.unite))),
+      stepper(a, apres));
   }
 
   function dessiner() {
+    recherche.classList.toggle('cache', !!categorieOuverte && !filtre);
     const f = filtre.trim().toLocaleLowerCase(locale());
-    const articles = catalogue.articles.filter((a) => !f ||
-      [a.nom, a.nom_tr, a.categorie, tCategorie(a.categorie)].some((x) => x && x.toLocaleLowerCase(locale()).includes(f)));
-    const blocs = [];
-    for (const [cat, arts] of parCategorie(articles)) blocs.push(h('div', { class: 'categorie' }, tCategorie(cat)), h('div', { class: 'groupe' }, arts.map(ligneArticle)));
-    liste.replaceChildren(...(blocs.length ? blocs : [h('div', { class: 'vide' }, h('strong', {}, t('aucunArticle')), t('demanderAjout'))]));
+    if (f) {
+      // Recherche : tous les articles qui correspondent, toutes catégories confondues.
+      const trouves = catalogue.articles.filter((a) =>
+        [a.nom, a.nom_tr, a.categorie, tCategorie(a.categorie)].some((x) => x && x.toLocaleLowerCase(locale()).includes(f)));
+      zone.replaceChildren(trouves.length
+        ? h('div', { class: 'groupe' }, trouves.map((a) => ligneArticle(a, dessiner, true)))
+        : h('div', { class: 'vide' }, h('strong', {}, t('aucunArticle')), t('demanderAjout')));
+    } else if (categorieOuverte) {
+      const arts = catalogue.articles.filter((a) => a.categorie === categorieOuverte);
+      zone.replaceChildren(
+        h('button', { type: 'button', class: 'btn-retour', onclick: () => { categorieOuverte = null; dessiner(); window.scrollTo(0, 0); } }, '‹ ' + t('retour')),
+        h('h2', { class: 'titre-categorie' }, h('span', { class: 'icone' }, iconeCategorie(categorieOuverte)), tCategorie(categorieOuverte)),
+        h('div', { class: 'groupe' }, arts.map((a) => ligneArticle(a))));
+    } else {
+      // Accueil : une tuile par catégorie.
+      zone.replaceChildren(h('div', { class: 'tuiles' }, categories.map(([cat, arts]) => {
+        const n = arts.filter((a) => panier.has(a.id)).length;
+        return h('button', { type: 'button', class: 'tuile' + (n ? ' active' : ''), onclick: () => { categorieOuverte = cat; dessiner(); window.scrollTo(0, 0); } },
+          h('span', { class: 'icone' }, iconeCategorie(cat)),
+          h('strong', {}, tCategorie(cat)),
+          h('small', {}, n ? t('choisis', n) : t('nbArticles', arts.length)));
+      })));
+    }
+    if (categorieOuverte && !catalogue.articles.some((a) => a.categorie === categorieOuverte)) categorieOuverte = null;
     const n = panier.size;
-    bas.replaceChildren(n ? h('button', { type: 'button', class: 'btn-principal', onclick: recap }, t('envoyer', n)) : '');
+    bas.replaceChildren(n ? h('button', { type: 'button', class: 'btn-principal', onclick: recap }, t('voirCommande', n)) : '');
   }
 
   function recap() {
-    const lignes = [...panier].map(([id, c]) => ({ a: catalogue.articles.find((x) => x.id === id), ...c })).filter((l) => l.a);
-    const voile = h('div', { class: 'voile', onclick: (e) => { if (e.target === voile) voile.remove(); } });
+    const voile = h('div', { class: 'voile', onclick: (e) => { if (e.target === voile) fermer(); } });
+    const feuille = h('div', { class: 'feuille', role: 'dialog', 'aria-label': t('recap') });
+    const fermer = () => { voile.remove(); dessiner(); };
     const ok = h('button', { type: 'button', class: 'btn-principal', onclick: async () => {
       ok.disabled = true;
       try {
-        await appel('POST', '/api/demandes', { lignes: lignes.map((l) => ({ article_id: l.a.id, quantite: l.quantite, unite: l.unite })) });
-        panier.clear(); filtre = ''; voile.remove();
+        await appel('POST', '/api/demandes', { lignes: [...panier].map(([id, c]) => ({ article_id: id, quantite: c.quantite, unite: c.unite })) });
+        panier.clear(); filtre = ''; categorieOuverte = null; voile.remove();
         toast(t('envoye'));
         ecranCuisine('suivi');
       } catch (e) { ok.disabled = false; toast(e.message, true); }
     } }, t('confirmer'));
-    voile.append(h('div', { class: 'feuille', role: 'dialog', 'aria-label': t('recap') },
-      h('h2', {}, t('recap')), h('p', {}, t('verifier')),
-      h('div', { class: 'groupe' }, lignes.map((l) => h('div', { class: 'ligne' },
-        h('div', { class: 'nom' }, h('strong', {}, tNom(l.a)), h('span', {}, tCategorie(l.a.categorie))),
-        h('strong', {}, fmtQteUnite(l.quantite, l.unite))))),
-      h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'btn-secondaire', onclick: () => voile.remove() }, t('modifier')), ok)));
+    function remplir() {
+      const lignes = [...panier.keys()].map((id) => catalogue.articles.find((x) => x.id === id)).filter(Boolean);
+      if (!lignes.length) { fermer(); return; }
+      feuille.replaceChildren(
+        h('h2', {}, t('recap')), h('p', {}, t('verifier')),
+        h('div', { class: 'groupe' }, lignes.map((a) => ligneArticle(a, remplir, true))),
+        h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'btn-secondaire', onclick: fermer }, t('modifier')), ok));
+    }
+    remplir();
+    voile.append(feuille);
     document.body.append(voile);
   }
 
-  contenu.append(recherche, liste);
+  contenu.append(recherche, zone);
   app.append(bas);
   dessiner();
 }
@@ -266,7 +302,7 @@ function vueValider(contenu, demandes) {
     return;
   }
   for (const [cat, ds] of parCategorie(demandes)) {
-    contenu.append(h('div', { class: 'categorie' }, tCategorie(cat)), h('div', { class: 'groupe' }, ds.map((d) => h('div', { class: 'ligne' },
+    contenu.append(titreCategorie(cat), h('div', { class: 'groupe' }, ds.map((d) => h('div', { class: 'ligne' },
       h('div', { class: 'nom' }, h('strong', {}, `${tNom(d)} — ${fmtQteUnite(d.quantite, d.unite)}`), h('span', {}, t('demandeLe', quand(d.cree_le)))),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn-rond non', 'aria-label': t('refuser', tNom(d)), onclick: () => statut([d.id], 'refuse') }, '✕'),
@@ -292,11 +328,12 @@ function vueAcheter(contenu, demandes, dejaAchetes) {
     contenu.append(h('div', { class: 'vide' }, h('strong', {}, t('listeVide')), t('listeVideTexte')));
     return;
   }
+  if (demandes.length) contenu.append(h('p', { class: 'consigne' }, t('toucherAchete')));
   for (const [cat, gs] of parCategorie(regrouper(demandes))) {
-    contenu.append(h('div', { class: 'categorie' }, tCategorie(cat)), h('div', { class: 'groupe' }, gs.map((g) =>
+    contenu.append(titreCategorie(cat), h('div', { class: 'groupe' }, gs.map((g) =>
       h('button', { type: 'button', class: 'ligne', onclick: () => statut(g.ids, 'achete') },
         h('span', { class: 'case', 'aria-hidden': 'true' }),
-        h('div', { class: 'nom' }, h('strong', {}, tNom(g)), h('span', {}, g.ids.length > 1 ? t('regroupees', g.ids.length) : t('toucherAchete'))),
+        h('div', { class: 'nom' }, h('strong', {}, tNom(g)), g.ids.length > 1 ? h('span', {}, t('regroupees', g.ids.length)) : null),
         h('strong', {}, fmtQteUnite(g.quantite, g.unite))))));
   }
   if (achetesAujourdhui.length) {
@@ -350,7 +387,7 @@ async function vueArticles(contenu) {
   h('button', { type: 'submit', class: 'btn-principal' }, t('ajouterListe')));
   contenu.append(h('div', { class: 'categorie' }, t('ajouterArticle')), form);
   for (const [c, arts] of parCategorie(articles)) {
-    contenu.append(h('div', { class: 'categorie' }, `${tCategorie(c)} · ${arts.length}`), h('div', { class: 'groupe' }, arts.map((a) => h('div', { class: 'ligne' },
+    contenu.append(titreCategorie(c, ` · ${arts.length}`), h('div', { class: 'groupe' }, arts.map((a) => h('div', { class: 'ligne' },
       h('div', { class: 'nom' }, h('strong', {}, tNom(a)),
         h('span', {}, [langue === 'tr' ? a.nom : a.nom_tr, tUnite(a.unite)].filter((x) => x && x !== tNom(a)).join(' · '))),
       h('button', { type: 'button', class: 'btn-lien', onclick: async () => {
