@@ -382,36 +382,56 @@ async function vueHistorique(contenu) {
 
 async function vueArticles(contenu) {
   const { articles, unites } = await appel('GET', '/api/articles');
-  const categories = [...new Set(articles.map((a) => a.categorie))];
-  const nom = h('input', { required: true, maxLength: 80, placeholder: t('exemple') });
-  const nomTr = h('input', { maxLength: 80, placeholder: t('exempleTr') });
-  const nouvelleCat = h('input', { maxLength: 60, placeholder: t('nomCategorie'), class: 'cache' });
-  const cat = h('select', { onchange: () => nouvelleCat.classList.toggle('cache', cat.value !== '__nouvelle') },
-    categories.map((c) => h('option', { value: c }, tCategorie(c))), h('option', { value: '__nouvelle' }, t('nouvelleCategorie')));
-  const unite = h('select', {}, unites.map((u) => h('option', { value: u, selected: u === 'pièce' }, tUnite(u))));
-  const form = h('form', { class: 'formulaire', onsubmit: async (e) => {
-    e.preventDefault();
-    const categorie = cat.value === '__nouvelle' ? nouvelleCat.value.trim() : cat.value;
-    if (!categorie) return toast(t('indiquerCategorie'), true);
-    try {
-      await appel('POST', '/api/articles', { nom: nom.value.trim(), nom_tr: nomTr.value.trim(), categorie, unite: unite.value });
-      toast(t('articleAjoute')); ecranPatron('articles');
-    } catch (err) { toast(err.message, true); }
-  } },
-  h('label', {}, t('nomFr'), nom),
-  h('label', {}, t('nomTr'), nomTr),
-  h('label', {}, t('categorie'), cat, nouvelleCat),
-  h('label', {}, t('uniteDefaut'), unite),
-  h('button', { type: 'submit', class: 'btn-principal' }, t('ajouterListe')));
-  contenu.append(h('div', { class: 'categorie' }, t('ajouterArticle')), form);
+  const categories = [...parCategorie(articles).keys()];
+  for (const c of ORDRE_CATEGORIES) if (!categories.includes(c)) categories.push(c);
+
+  // Fenêtre d'ajout ou de modification d'un article (a = null pour un nouvel article).
+  function fenetre(a) {
+    const voile = h('div', { class: 'voile', onclick: (e) => { if (e.target === voile) voile.remove(); } });
+    const nom = h('input', { required: true, maxLength: 80, placeholder: t('exemple'), value: a ? a.nom : '' });
+    const nomTr = h('input', { maxLength: 80, placeholder: t('exempleTr'), value: a ? a.nom_tr || '' : '' });
+    const nouvelleCat = h('input', { maxLength: 60, placeholder: t('nomCategorie'), class: 'cache' });
+    const cat = h('select', { onchange: () => nouvelleCat.classList.toggle('cache', cat.value !== '__nouvelle') },
+      categories.map((c) => h('option', { value: c, selected: a && a.categorie === c }, `${iconeCategorie(c)} ${tCategorie(c)}`)),
+      h('option', { value: '__nouvelle' }, t('nouvelleCategorie')));
+    const unite = h('select', {}, unites.map((u) => h('option', { value: u, selected: u === (a ? a.unite : 'pièce') }, tUnite(u))));
+    const ok = h('button', { type: 'submit', class: 'btn-principal' }, a ? t('enregistrer') : t('ajouterListe'));
+    const form = h('form', { class: 'formulaire', onsubmit: async (e) => {
+      e.preventDefault();
+      const categorie = cat.value === '__nouvelle' ? nouvelleCat.value.trim() : cat.value;
+      if (!categorie) return toast(t('indiquerCategorie'), true);
+      const corps = { nom: nom.value.trim(), nom_tr: nomTr.value.trim(), categorie, unite: unite.value };
+      ok.disabled = true;
+      try {
+        if (a) await appel('PATCH', `/api/articles/${a.id}`, corps); else await appel('POST', '/api/articles', corps);
+        voile.remove(); toast(a ? t('articleModifie') : t('articleAjoute')); ecranPatron('articles');
+      } catch (err) { ok.disabled = false; toast(err.message, true); }
+    } },
+    h('label', {}, t('nomFr'), nom),
+    h('label', {}, t('nomTr'), nomTr),
+    h('label', {}, t('categorie'), cat, nouvelleCat),
+    h('label', {}, t('uniteDefaut'), unite, a ? h('small', { class: 'aide' }, t('uniteNote')) : null),
+    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'btn-secondaire', onclick: () => voile.remove() }, t('annulerBtn')), ok),
+    a ? h('button', { type: 'button', class: 'btn-lien btn-retirer', onclick: async () => {
+      if (!confirm(t('confirmerRetrait', tNom(a)))) return;
+      try { await appel('DELETE', `/api/articles/${a.id}`); voile.remove(); toast(t('articleRetire')); ecranPatron('articles'); }
+      catch (err) { toast(err.message, true); }
+    } }, t('retirerListe')) : null);
+    voile.append(h('div', { class: 'feuille', role: 'dialog', 'aria-label': a ? t('modifierArticle') : t('nouvelArticle') },
+      h('h2', {}, a ? t('modifierArticle') : t('nouvelArticle')), form));
+    document.body.append(voile);
+    if (!a) nom.focus();
+  }
+
+  contenu.append(
+    h('button', { type: 'button', class: 'btn-ajout-article', onclick: () => fenetre(null) }, t('ajouterBtn')),
+    h('p', { class: 'consigne' }, t('toucherModifier')));
   for (const [c, arts] of parCategorie(articles)) {
-    contenu.append(titreCategorie(c, ` · ${arts.length}`), h('div', { class: 'groupe' }, arts.map((a) => h('div', { class: 'ligne' },
-      h('div', { class: 'nom' }, h('strong', {}, tNom(a)),
-        h('span', {}, [langue === 'tr' ? a.nom : a.nom_tr, tUnite(a.unite)].filter((x) => x && x !== tNom(a)).join(' · '))),
-      h('button', { type: 'button', class: 'btn-lien', onclick: async () => {
-        if (!confirm(t('confirmerRetrait', tNom(a)))) return;
-        try { await appel('DELETE', `/api/articles/${a.id}`); toast(t('articleRetire')); ecranPatron('articles'); } catch (err) { toast(err.message, true); }
-      } }, t('retirer'))))));
+    contenu.append(titreCategorie(c, ` · ${arts.length}`), h('div', { class: 'groupe' }, arts.map((a) =>
+      h('button', { type: 'button', class: 'ligne', onclick: () => fenetre(a) },
+        h('div', { class: 'nom' }, h('strong', {}, tNom(a)),
+          h('span', {}, [langue === 'tr' ? a.nom : a.nom_tr, tUnite(a.unite)].filter((x) => x && x !== tNom(a)).join(' · '))),
+        h('span', { class: 'modifier-lien' }, t('modifierCourt'), ' ›')))));
   }
 }
 

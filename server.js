@@ -68,13 +68,15 @@ if (db.prepare('SELECT COUNT(*) AS n FROM articles').get().n === 0) {
   let ordre = 0;
   for (const { categorie, articles } of catalogue)
     for (const [nom, unite, tr] of articles) ins.run(nom, categorie, unite, ordre++, tr);
-} else {
-  // Base déjà existante : on range les articles de départ dans les catégories actuelles
-  // et on complète les noms turcs manquants. Les articles ajoutés par le patron ne bougent pas.
+  db.exec('PRAGMA user_version = 2');
+} else if (db.prepare('PRAGMA user_version').get().user_version < 2) {
+  // Base créée par une ancienne version (une seule fois) : on range les articles de départ dans les
+  // nouvelles catégories et on complète les noms turcs. Ensuite, les modifications du patron sont respectées.
   const maj = db.prepare("UPDATE articles SET categorie = ?, ordre = ?, nom_tr = CASE WHEN nom_tr = '' THEN ? ELSE nom_tr END WHERE nom = ?");
   let ordre = 0;
   db.exec('BEGIN');
   for (const { categorie, articles } of catalogue) for (const [nom, , tr] of articles) maj.run(categorie, ordre++, tr, nom);
+  db.exec('PRAGMA user_version = 2');
   db.exec('COMMIT');
 }
 const maintenant = () => new Date().toISOString();
@@ -227,6 +229,28 @@ async function api(req, res, url) {
   }
 
   let m = url.pathname.match(/^\/api\/articles\/(\d+)$/);
+  if (m && req.method === 'PATCH' && patron) {
+    let c; try { c = await lireJson(req); } catch { return json(res, 400, { erreur: 'Requête invalide' }); }
+    const id = Number(m[1]);
+    const actuel = db.prepare('SELECT categorie FROM articles WHERE id = ? AND actif = 1').get(id);
+    if (!actuel) return json(res, 404, { erreur: 'Article introuvable' });
+    const nom = String(c.nom || '').trim().slice(0, 80), categorie = String(c.categorie || '').trim().slice(0, 60);
+    const nomTr = String(c.nom_tr || '').trim().slice(0, 80);
+    if (!nom || !categorie || !UNITES.includes(c.unite)) return json(res, 400, { erreur: 'Nom, catégorie et unité requis' });
+    db.exec('BEGIN');
+    try {
+      // Changement de catégorie : l'article passe à la fin de sa nouvelle catégorie.
+      const ordre = categorie === actuel.categorie ? null
+        : db.prepare('SELECT COALESCE(MAX(ordre), 0) + 1 AS o FROM articles WHERE categorie = ?').get(categorie).o;
+      db.prepare('UPDATE articles SET nom = ?, nom_tr = ?, categorie = ?, unite = ?, ordre = COALESCE(?, ordre) WHERE id = ?')
+        .run(nom, nomTr, categorie, c.unite, ordre, id);
+      // Les demandes pas encore achetées prennent le nouveau nom et la nouvelle catégorie (pas l'unité : la quantité a été donnée dans l'ancienne).
+      db.prepare("UPDATE demandes SET nom = ?, categorie = ? WHERE article_id = ? AND statut IN ('attente','valide')").run(nom, categorie, id);
+      db.exec('COMMIT');
+    } catch (err) { db.exec('ROLLBACK'); throw err; }
+    return json(res, 200, { ok: true });
+  }
+
   if (m && req.method === 'DELETE' && patron) {
     db.prepare('UPDATE articles SET actif = 0 WHERE id = ?').run(Number(m[1]));
     return json(res, 200, { ok: true });

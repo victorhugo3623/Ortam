@@ -31,6 +31,10 @@ const TEXTES = {
     categorie: 'Catégorie', nouvelleCategorie: '+ Nouvelle catégorie…', nomCategorie: 'Nom de la nouvelle catégorie',
     uniteDefaut: 'Unité par défaut', ajouterListe: 'Ajouter à la liste', indiquerCategorie: 'Indiquez une catégorie',
     articleAjoute: 'Article ajouté ✓', retirer: 'Retirer', confirmerRetrait: (n) => `Retirer « ${n} » de la liste de la cuisine ?`,
+    modifierArticle: 'Modifier l’article', nouvelArticle: 'Nouvel article', enregistrer: 'Enregistrer', annulerBtn: 'Annuler',
+    articleModifie: 'Article modifié ✓', retirerListe: 'Retirer cet article de la liste', ajouterBtn: '+ Ajouter un article',
+    toucherModifier: 'Touchez un article pour changer son nom, sa catégorie ou son unité.', modifierCourt: 'Modifier',
+    uniteNote: 'Les demandes déjà envoyées gardent leur ancienne unité.',
     articleRetire: 'Article retiré', aujourdhui: 'Aujourd’hui', hier: 'Hier', erreur: 'Erreur',
   },
   tr: {
@@ -63,6 +67,10 @@ const TEXTES = {
     categorie: 'Kategori', nouvelleCategorie: '+ Yeni kategori…', nomCategorie: 'Yeni kategori adı',
     uniteDefaut: 'Varsayılan birim', ajouterListe: 'Listeye ekle', indiquerCategorie: 'Bir kategori girin',
     articleAjoute: 'Ürün eklendi ✓', retirer: 'Kaldır', confirmerRetrait: (n) => `“${n}” mutfak listesinden kaldırılsın mı?`,
+    modifierArticle: 'Ürünü düzenle', nouvelArticle: 'Yeni ürün', enregistrer: 'Kaydet', annulerBtn: 'İptal',
+    articleModifie: 'Ürün güncellendi ✓', retirerListe: 'Bu ürünü listeden kaldır', ajouterBtn: '+ Ürün ekle',
+    toucherModifier: 'Adını, kategorisini veya birimini değiştirmek için ürüne dokunun.', modifierCourt: 'Düzenle',
+    uniteNote: 'Gönderilmiş siparişler eski birimlerini korur.',
     articleRetire: 'Ürün kaldırıldı', aujourdhui: 'Bugün', hier: 'Dün', erreur: 'Hata',
   },
 };
@@ -83,7 +91,7 @@ const ERREURS_TR = {
   'Session expirée': 'Oturum sona erdi', 'Erreur serveur': 'Sunucu hatası', 'Réservé au patron': 'Sadece patron yapabilir',
   'Nom, catégorie et unité requis': 'Ad, kategori ve birim gerekli', 'Ligne invalide': 'Geçersiz satır',
   'Aucun article': 'Ürün yok', 'Changement impossible': 'Bu değişiklik yapılamaz', 'Requête invalide': 'Geçersiz istek',
-  'Demande introuvable': 'Sipariş bulunamadı', 'Non connecté': 'Giriş yapılmadı', 'Erreur': 'Hata',
+  'Demande introuvable': 'Sipariş bulunamadı', 'Article introuvable': 'Ürün bulunamadı', 'Non connecté': 'Giriş yapılmadı', 'Erreur': 'Hata',
 };
 
 let langue = localStorage.getItem('ortam-langue') || (navigator.language || '').slice(0, 2);
