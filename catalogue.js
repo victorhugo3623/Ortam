@@ -1,7 +1,7 @@
 // Liste de départ du matériel Ortam, rangée par catégorie : [nom en français, unité par défaut, nom en turc].
 // Copiée dans la base au premier lancement ; ensuite le patron peut ajouter ou retirer des articles.
 // Les icônes et les traductions des catégories sont dans public/i18n.js.
-module.exports = [
+export default [
   { categorie: 'Légumes', articles: [
     ['Oignon', 'kg', 'Soğan'], ['Patate', 'kg', 'Patates'], ['Tomate', 'kg', 'Domates'], ['Ail', 'kg', 'Sarımsak'],
     ['Aubergine', 'kg', 'Patlıcan'], ['Carotte', 'kg', 'Havuç'], ['Persil', 'botte', 'Maydanoz'],

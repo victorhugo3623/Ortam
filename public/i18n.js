@@ -92,6 +92,7 @@ const ERREURS_TR = {
   'Nom, catégorie et unité requis': 'Ad, kategori ve birim gerekli', 'Ligne invalide': 'Geçersiz satır',
   'Aucun article': 'Ürün yok', 'Changement impossible': 'Bu değişiklik yapılamaz', 'Requête invalide': 'Geçersiz istek',
   'Demande introuvable': 'Sipariş bulunamadı', 'Article introuvable': 'Ürün bulunamadı', 'Non connecté': 'Giriş yapılmadı', 'Erreur': 'Hata',
+  'Codes PIN non configurés sur le serveur': 'Sunucuda PIN kodları ayarlanmamış',
 };
 
 let langue = localStorage.getItem('ortam-langue') || (navigator.language || '').slice(0, 2);

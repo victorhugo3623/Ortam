@@ -1,0 +1,16 @@
+// Configuration Cloudflare Workers (version en ligne). Utilisée par « npx wrangler deploy »
+// quand Cloudflare récupère le projet depuis GitHub. La version PC n'en a pas besoin.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ortam",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  // Base de données : créée automatiquement par Cloudflare au premier déploiement.
+  "d1_databases": [{ "binding": "DB" }],
+  "observability": { "enabled": true }
+}

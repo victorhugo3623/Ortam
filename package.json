@@ -4,6 +4,16 @@
   "private": true,
   "description": "Ortam — prise de commande de matériel (cuisine / patron)",
   "main": "server.js",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "deploy": "wrangler deploy",
+    "dev:cloudflare": "wrangler dev"
+  },
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
 }
