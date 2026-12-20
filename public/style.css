@@ -140,7 +140,12 @@ button.ligne:first-child { border-top: 0; }
 .tuile.active { border-color: var(--neon-fonce); background: linear-gradient(160deg, rgba(127,179,163,.14), var(--carte) 70%); }
 .tuile.active small { color: var(--neon); font-weight: 600; }
 
-.btn-retour { background: none; border: 0; color: var(--neon); font-weight: 600; font-size: 16px; padding: 12px 4px 4px; }
+.btn-retour { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid var(--ligne); background: var(--carte-2); color: var(--texte); font-weight: 600; font-size: 16px; }
+.bas-boutons { display: flex; gap: 10px; max-width: 696px; margin: 0 auto; }
+.bas-boutons .btn-principal { flex: 1; margin: 0; }
+.btn-retour-bas { flex: 0 0 auto; padding: 16px 20px; border-radius: var(--rayon); font-size: 17px; color: var(--texte);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .titre-categorie { display: flex; align-items: center; gap: 10px; margin: 6px 4px 12px; font-size: 24px; }
 .titre-categorie .icone { font-size: 30px; }
 

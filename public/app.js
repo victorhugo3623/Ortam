@@ -204,14 +204,14 @@ function vueDemander(contenu) {
     } else if (categorieOuverte) {
       const arts = catalogue.articles.filter((a) => a.categorie === categorieOuverte);
       zone.replaceChildren(
-        h('button', { type: 'button', class: 'btn-retour', onclick: () => { categorieOuverte = null; dessiner(); window.scrollTo(0, 0); } }, '‹ ' + t('retour')),
+        h('button', { type: 'button', class: 'btn-retour', onclick: retourCategories }, '← ' + t('retour')),
         h('h2', { class: 'titre-categorie' }, h('span', { class: 'icone' }, iconeCategorie(categorieOuverte)), tCategorie(categorieOuverte)),
         h('div', { class: 'groupe' }, arts.map((a) => ligneArticle(a))));
     } else {
       // Accueil : une tuile par catégorie.
       zone.replaceChildren(h('div', { class: 'tuiles' }, categories.map(([cat, arts]) => {
         const n = arts.filter((a) => panier.has(a.id)).length;
-        return h('button', { type: 'button', class: 'tuile' + (n ? ' active' : ''), onclick: () => { categorieOuverte = cat; dessiner(); window.scrollTo(0, 0); } },
+        return h('button', { type: 'button', class: 'tuile' + (n ? ' active' : ''), onclick: () => ouvrirCategorie(cat) },
           h('span', { class: 'icone' }, iconeCategorie(cat)),
           h('strong', {}, tCategorie(cat)),
           h('small', {}, n ? t('choisis', n) : t('nbArticles', arts.length)));
@@ -219,8 +219,26 @@ function vueDemander(contenu) {
     }
     if (categorieOuverte && !catalogue.articles.some((a) => a.categorie === categorieOuverte)) categorieOuverte = null;
     const n = panier.size;
-    bas.replaceChildren(n ? h('button', { type: 'button', class: 'btn-principal', onclick: recap }, t('voirCommande', n)) : '');
+    const boutons = [];
+    if (categorieOuverte && !f) boutons.push(h('button', { type: 'button', class: 'btn-secondaire btn-retour-bas', onclick: retourCategories }, '← ' + t('retourCourt')));
+    if (n) boutons.push(h('button', { type: 'button', class: 'btn-principal', onclick: recap }, t('voirCommande', n)));
+    bas.replaceChildren(boutons.length ? h('div', { class: 'bas-boutons' }, boutons) : '');
   }
+
+  // Le bouton retour du téléphone (ou du navigateur) ramène aussi aux catégories.
+  function ouvrirCategorie(cat) {
+    categorieOuverte = cat;
+    history.pushState({ ortam: 'categorie' }, '');
+    dessiner(); window.scrollTo(0, 0);
+  }
+  function retourCategories() {
+    if (history.state && history.state.ortam === 'categorie') { history.back(); return; }
+    categorieOuverte = null; dessiner(); window.scrollTo(0, 0);
+  }
+  window.onpopstate = () => {
+    if (!categorieOuverte || !zone.isConnected) return;
+    categorieOuverte = null; dessiner(); window.scrollTo(0, 0);
+  };
 
   function recap() {
     const voile = h('div', { class: 'voile', onclick: (e) => { if (e.target === voile) fermer(); } });
